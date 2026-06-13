@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>李金鸿 · UE客户端开发 / 游戏策划</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:#0a0a0f;color:#fff;font-family:-apple-system,system-ui,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:#0a0a0f}
+::-webkit-scrollbar-thumb{background:rgba(59,130,246,0.3);border-radius:3px}
+.container{max-width:1700px;margin:0 auto;padding:0 48px;width:100%}
+@media(max-width:768px){.container{padding:0 20px}}
+section{padding:120px 0;position:relative}
+.section-label{font-size:13px;color:#3b82f6;letter-spacing:0.2em;margin-bottom:12px}
+.section-title{font-size:clamp(32px,4vw,52px);font-weight:700;color:#fff;margin:0}
+
+.skill-card{transition:all 0.3s ease;cursor:default}
+.skill-card:hover{transform:translateY(-2px)}
+.video-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:2000;display:none;align-items:center;justify-content:center;backdrop-filter:blur(10px)}
+.video-overlay.active{display:flex}
+.video-overlay video{max-width:90vw;max-height:85vh;border-radius:12px;box-shadow:0 20px 80px rgba(0,0,0,0.6)}
+.video-loading{position:absolute;display:none;align-items:center;justify-content:center;gap:10px;color:#fff;font-size:14px;letter-spacing:0.05em;z-index:10}
+.video-loading.active{display:flex}
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,0.3);border-top-color:#3b82f6;border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.video-close{position:absolute;top:30px;right:30px;width:44px;height:44px;background:rgba(255,255,255,0.1);border:none;border-radius:50%;color:#fff;font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.3s ease}
+.video-close:hover{background:rgba(255,255,255,0.2);transform:rotate(90deg)}
+
+</style>
+</head>
+<body>
+<nav id="navbar" style="position:fixed;top:0;left:0;right:0;z-index:1000;padding:24px 0;transition:all 0.4s ease;background:transparent">
+<div class="container" style="display:flex;justify-content:space-between;align-items:center">
+<div style="font-size:20px;font-weight:700;color:#fff;display:flex;align-items:center;gap:10px;cursor:pointer" onclick="scrollToSection('hero')">
+<span style="width:8px;height:8px;border-radius:50%;background:#3b82f6;display:inline-block;box-shadow:0 0 20px rgba(59,130,246,0.5)"></span>
+<span style="background:linear-gradient(135deg,#fff 60%,#3b82f6);-webkit-background-clip:text;-webkit-text-fill-color:transparent">李金鸿</span>
+</div>
+<div style="display:flex;gap:4px;align-items:center">
+<button class="nav-item" data-section="hero" onclick="scrollToSection('hero')" style="padding:8px 20px;background:transparent;border:none;border-radius:8px;color:rgba(255,255,255,0.6);font-size:14px;cursor:pointer;transition:all 0.3s ease;letter-spacing:0.03em" onmouseenter="this.style.color='#fff'" onmouseleave="this.style.color='rgba(255,255,255,0.6)'">首页</button>
+<button class="nav-item" data-section="about" onclick="scrollToSection('about')" style="padding:8px 20px;background:transparent;border:none;border-radius:8px;color:rgba(255,255,255,0.6);font-size:14px;cursor:pointer;transition:all 0.3s ease;letter-spacing:0.03em" onmouseenter="this.style.color='#fff'" onmouseleave="this.style.color='rgba(255,255,255,0.6)'">关于</button>
+<button class="nav-item" data-section="projects" onclick="scrollToSection('projects')" style="padding:8px 20px;background:transparent;border:none;border-radius:8px;color:rgba(255,255,255,0.6);font-size:14px;cursor:pointer;transition:all 0.3s ease;letter-spacing:0.03em" onmouseenter="this.style.color='#fff'" onmouseleave="this.style.color='rgba(255,255,255,0.6)'">项目</button>
+<button class="nav-item" data-section="skills" onclick="scrollToSection('skills')" style="padding:8px 20px;background:transparent;border:none;border-radius:8px;color:rgba(255,255,255,0.6);font-size:14px;cursor:pointer;transition:all 0.3s ease;letter-spacing:0.03em" onmouseenter="this.style.color='#fff'" onmouseleave="this.style.color='rgba(255,255,255,0.6)'">能力</button>
+<button class="nav-item" data-section="games" onclick="scrollToSection('games')" style="padding:8px 20px;background:transparent;border:none;border-radius:8px;color:rgba(255,255,255,0.6);font-size:14px;cursor:pointer;transition:all 0.3s ease;letter-spacing:0.03em" onmouseenter="this.style.color='#fff'" onmouseleave="this.style.color='rgba(255,255,255,0.6)'">游戏池</button>
+<button class="nav-item" data-section="contact" onclick="scrollToSection('contact')" style="padding:8px 20px;background:transparent;border:none;border-radius:8px;color:rgba(255,255,255,0.6);font-size:14px;cursor:pointer;transition:all 0.3s ease;letter-spacing:0.03em" onmouseenter="this.style.color='#fff'" onmouseleave="this.style.color='rgba(255,255,255,0.6)'">联系</button>
+<button onclick="scrollToSection('contact')" style="margin-left:16px;padding:8px 24px;background:linear-gradient(135deg,#2563eb,#3b82f6);border:none;border-radius:8px;color:#fff;font-size:14px;font-weight:500;cursor:pointer;transition:all 0.3s ease;box-shadow:0 4px 20px rgba(59,130,246,0.3)">联系我</button>
+</div></div></nav>
+<section id="hero" style="min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;background:#0a0a0f">
+<canvas id="starfield" style="position:absolute;top:0;left:0;width:100%;height:100%;z-index:0"></canvas>
+<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 20% 50%,rgba(59,130,246,0.12) 0%,transparent 50%),radial-gradient(ellipse at 80% 20%,rgba(139,92,246,0.08) 0%,transparent 50%);z-index:1"></div>
+<div style="position:relative;z-index:2;text-align:center;max-width:900px;padding:0 48px">
+<div style="display:inline-block;padding:6px 16px;border:1px solid rgba(59,130,246,0.3);border-radius:20px;font-size:13px;color:#3b82f6;letter-spacing:0.15em;margin-bottom:24px">Portfolio — 2026</div>
+<h1 class="hero-title" style="font-size:clamp(48px,7vw,88px);font-weight:700;line-height:1.1;margin:0;color:#fff;letter-spacing:-0.02em;opacity:0;transform:translateY(40px)">李金鸿</h1>
+<div class="hero-sub" style="font-size:clamp(28px,5vw,56px);font-weight:300;line-height:1.2;margin-top:8px;background:linear-gradient(135deg,#93c5fd,#60a5fa,#3b82f6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;opacity:0;transform:translateY(30px)">UE客户端开发 / 游戏策划</div>
+<p class="hero-desc" style="font-size:16px;color:rgba(255,255,255,0.5);line-height:1.8;max-width:600px;margin:24px auto 40px;letter-spacing:0.02em;opacity:0;transform:translateY(20px)">热爱游戏与技术，致力于构建沉浸式的虚拟世界体验<br>从底层逻辑到上层设计，追求极致的产品品质</p>
+<div class="hero-cta" style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;opacity:0;transform:translateY(20px)">
+<button onclick="scrollToSection('projects')" style="padding:14px 36px;background:linear-gradient(135deg,#2563eb,#3b82f6);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:600;cursor:pointer;transition:all 0.3s ease;box-shadow:0 4px 24px rgba(59,130,246,0.35);letter-spacing:0.03em" onmouseenter="this.style.transform='translateY(-2px)';this.style.boxShadow='0 8px 40px rgba(59,130,246,0.5)'" onmouseleave="this.style.transform='translateY(0)';this.style.boxShadow='0 4px 24px rgba(59,130,246,0.35)'">查看作品</button>
+<button onclick="scrollToSection('contact')" style="padding:14px 36px;background:transparent;border:1px solid rgba(255,255,255,0.2);border-radius:12px;color:rgba(255,255,255,0.8);font-size:15px;font-weight:500;cursor:pointer;transition:all 0.3s ease;letter-spacing:0.03em" onmouseenter="this.style.borderColor='rgba(255,255,255,0.4)';this.style.color='#fff'" onmouseleave="this.style.borderColor='rgba(255,255,255,0.2)';this.style.color='rgba(255,255,255,0.8)'">联系我</button>
+</div></div>
+<div style="position:absolute;bottom:40px;left:50%;transform:translateX(-50%);z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;color:rgba(255,255,255,0.3);font-size:12px;letter-spacing:0.1em">
+<span>SCROLL</span>
+<div style="width:1px;height:40px;background:linear-gradient(to bottom,rgba(59,130,246,0.6),transparent)" class="scroll-line"></div>
+</div></section>
+<section id="about" style="min-height:100vh;display:flex;align-items:center">
+<div class="container">
+<div class="section-label" style="opacity:0;transform:translateY(30px)" data-animate>/ About</div>
+<h2 class="section-title" style="margin-bottom:80px;opacity:0;transform:translateY(30px)" data-animate>个人简介</h2>
+<div style="display:grid;grid-template-columns:320px 1fr;gap:80px;align-items:start">
+<div data-animate style="opacity:0;transform:translateY(30px)">
+<div style="width:320px;height:380px;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,0.06);position:relative">
+<img src="assets/avatar.png" alt="头像" style="width:100%;height:100%;object-fit:cover;display:block">
+</div></div>
+<div>
+<div data-animate style="opacity:0;transform:translateY(30px);margin-bottom:32px">
+<h3 style="font-size:28px;font-weight:600;color:#fff;margin:0 0 8px 0">李金鸿</h3>
+<div style="color:#3b82f6;font-size:16px;letter-spacing:0.05em">UE客户端开发 / 游戏策划</div>
+</div>
+<div data-animate style="opacity:0;transform:translateY(30px);margin-bottom:40px;padding:24px 32px;background:rgba(255,255,255,0.03);border-radius:12px;border:1px solid rgba(255,255,255,0.06);color:rgba(255,255,255,0.65);font-size:15px;line-height:1.9;letter-spacing:0.02em">
+系统学习C/C++、Python、JAVA程序设计、数据结构与算法等核心课程，掌握计算机视觉、数据库系统、数字电路及Web网页开发等专业知识，具备扎实的计算机理论基础与实践能力。自学UE超过一年，熟练使用蓝图系统实现游戏逻辑与交互功能，能够独立完成从原型设计到功能实现的完整开发流程。掌握PR、AE等视频剪辑与后期制作软件，能够辅助进行游戏宣传视频制作与效果表达。具备良好的综合素质，持有大学英语四级证书与驾驶证C1。
+</div>
+<div data-animate style="opacity:0;transform:translateY(30px);display:grid;grid-template-columns:1fr 1fr;gap:16px">
+<div style="padding:16px 20px;background:rgba(255,255,255,0.02);border-radius:10px;border:1px solid rgba(255,255,255,0.05)">
+<div style="font-size:12px;color:rgba(255,255,255,0.3);margin-bottom:6px;letter-spacing:0.08em">学校</div>
+<div style="font-size:14px;color:rgba(255,255,255,0.8)">昆明理工大学</div>
+</div>
+<div style="padding:16px 20px;background:rgba(255,255,255,0.02);border-radius:10px;border:1px solid rgba(255,255,255,0.05)">
+<div style="font-size:12px;color:rgba(255,255,255,0.3);margin-bottom:6px;letter-spacing:0.08em">专业</div>
+<div style="font-size:14px;color:rgba(255,255,255,0.8)">计算机科学与技术</div>
+</div>
+    <div style="padding:16px 20px;background:rgba(255,255,255,0.02);border-radius:10px;border:1px solid rgba(255,255,255,0.05)">
+      <div style="font-size:12px;color:rgba(255,255,255,0.3);margin-bottom:6px;letter-spacing:0.08em">毕业时间</div>
+      <div style="font-size:14px;color:rgba(255,255,255,0.8)">2027届</div>
+    </div>
+<div style="padding:16px 20px;background:rgba(255,255,255,0.02);border-radius:10px;border:1px solid rgba(255,255,255,0.05)">
+<div style="font-size:12px;color:rgba(255,255,255,0.3);margin-bottom:6px;letter-spacing:0.08em">电话</div>
+<div style="font-size:14px;color:rgba(255,255,255,0.8)">15987815670</div>
+</div>
+<div style="padding:16px 20px;background:rgba(255,255,255,0.02);border-radius:10px;border:1px solid rgba(255,255,255,0.05)">
+<div style="font-size:12px;color:rgba(255,255,255,0.3);margin-bottom:6px;letter-spacing:0.08em">邮箱</div>
+<div style="font-size:14px;color:rgba(255,255,255,0.8)">15987815670@163.com</div>
+</div>
+</div></div></div></div></section>
+<section id="projects">
+<div class="container">
+<div class="section-label" data-animate style="opacity:0;transform:translateY(30px)">/ 作品集</div>
+<h2 class="section-title" style="margin-bottom:80px" data-animate style="opacity:0;transform:translateY(30px)">作品集</h2>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(540px,1fr));gap:24px;margin-bottom:60px"><div class="proj-card" data-animate style="opacity:0;transform:translateY(40px);padding:48px 56px;background:linear-gradient(135deg,rgba(59,130,246,0.08),rgba(139,92,246,0.05));border-radius:20px;border:1px solid rgba(59,130,246,0.15);position:relative;overflow:hidden">
+<div style="position:absolute;top:-100px;right:-100px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(59,130,246,0.06),transparent);pointer-events:none"></div>
+<div style="position:relative;z-index:1">
+<div style="display:inline-block;padding:4px 12px;background:rgba(59,130,246,0.15);border-radius:6px;font-size:12px;color:#3b82f6;margin-bottom:12px;letter-spacing:0.05em">★ 精选作品</div>
+<h3 style="font-size:28px;font-weight:600;color:#fff;margin:0 0 8px 0">UE5 FPS蓝图功能演示</h3>
+<div style="color:rgba(255,255,255,0.4);font-size:14px;margin-bottom:20px">开发 · 2025.03 - 2025.08</div>
+<p style="color:rgba(255,255,255,0.65);font-size:15px;line-height:1.8;max-width:700px;margin:0 0 24px 0">自学UE并使用免费资源独立制作了一款FPS类游戏Demo，目前已经可以实现FPS类游戏的基本功能，并自主添加了物理模拟效果，例如武器后坐力以及对场景的破坏等等。</p>
+<div style="width:100%;height:240px;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.06);margin-bottom:20px"><img src="assets/game_screenshot.png" alt="游戏演示截图" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px">
+<span style="padding:4px 14px;background:rgba(59,130,246,0.1);border-radius:20px;font-size:12px;color:#60a5fa;border:1px solid rgba(59,130,246,0.15)">Unreal Engine 5</span>
+<span style="padding:4px 14px;background:rgba(59,130,246,0.1);border-radius:20px;font-size:12px;color:#60a5fa;border:1px solid rgba(59,130,246,0.15)">蓝图</span>
+<span style="padding:4px 14px;background:rgba(59,130,246,0.1);border-radius:20px;font-size:12px;color:#60a5fa;border:1px solid rgba(59,130,246,0.15)">物理模拟</span>
+</div>
+<button onclick="openVideo()" style="padding:10px 24px;background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 16px rgba(59,130,246,0.3);transition:all 0.3s ease" onmouseenter="this.style.transform='translateY(-2px)';this.style.boxShadow='0 8px 30px rgba(59,130,246,0.5)'" onmouseleave="this.style.transform='translateY(0)';this.style.boxShadow='0 4px 16px rgba(59,130,246,0.3)'">▶ 播放演示视频</button>
+</div></div>
+
+<div class="proj-card" data-animate style="opacity:0;transform:translateY(40px);padding:48px 56px;background:linear-gradient(135deg,rgba(139,92,246,0.08),rgba(59,130,246,0.05));border-radius:20px;border:1px solid rgba(139,92,246,0.15);position:relative;overflow:hidden">
+<div style="position:absolute;top:-60px;right:-60px;width:250px;height:250px;border-radius:50%;background:radial-gradient(circle,rgba(139,92,246,0.06),transparent);pointer-events:none"></div>
+<div style="position:relative;z-index:1">
+<div style="display:inline-block;padding:4px 12px;background:rgba(139,92,246,0.15);border-radius:6px;font-size:12px;color:#a78bfa;margin-bottom:12px;letter-spacing:0.05em">★ 精选作品</div>
+<h3 style="font-size:28px;font-weight:600;color:#fff;margin:0 0 8px 0">《燕云十六声》战斗系统拆解</h3>
+<div style="color:rgba(255,255,255,0.4);font-size:14px;margin-bottom:20px">策划 · 2026.02 - 2026.03</div>
+<p style="color:rgba(255,255,255,0.65);font-size:15px;line-height:1.8;max-width:700px;margin:0 0 24px 0">详细拆解了《燕云十六声》的战斗系统并产出6000+字的图文拆解案，涵盖武学系统、心法系统、角色属性、战斗行为等深度分析。</p>
+<div style="width:100%;height:240px;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.06);margin-bottom:20px"><img src="assets/state_machine.png" alt="拆解文档预览图" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px">
+<span style="padding:4px 14px;background:rgba(139,92,246,0.1);border-radius:20px;font-size:12px;color:#a78bfa;border:1px solid rgba(139,92,246,0.15)">游戏策划</span>
+<span style="padding:4px 14px;background:rgba(139,92,246,0.1);border-radius:20px;font-size:12px;color:#a78bfa;border:1px solid rgba(139,92,246,0.15)">战斗系统</span>
+<span style="padding:4px 14px;background:rgba(139,92,246,0.1);border-radius:20px;font-size:12px;color:#a78bfa;border:1px solid rgba(139,92,246,0.15)">系统拆解</span>
+</div>
+<a href="assets/yanyun_analysis.pdf" download="燕云十六声战斗系统拆解.pdf" style="display:inline-flex;align-items:center;gap:8px;padding:10px 24px;background:rgba(139,92,246,0.15);color:#a78bfa;border:1px solid rgba(139,92,246,0.3);border-radius:10px;font-size:14px;font-weight:500;cursor:pointer;text-decoration:none;transition:all 0.3s ease" onmouseenter="this.style.background='rgba(139,92,246,0.25)';this.style.transform='translateY(-2px)'" onmouseleave="this.style.background='rgba(139,92,246,0.15)';this.style.transform='translateY(0)'">▼ 下载PDF拆解文档</a>
+</div></div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:24px">
+
+<div class="proj-card" data-animate style="opacity:0;transform:translateY(40px);padding:32px 28px;background:rgba(255,255,255,0.02);border-radius:16px;border:1px solid rgba(255,255,255,0.06);transition:all 0.4s ease;cursor:pointer"
+onmouseenter="this.style.background='rgba(255,255,255,0.04)';this.style.borderColor='rgba(59,130,246,0.2)';this.style.transform='translateY(-4px)';this.style.boxShadow='0 20px 60px rgba(0,0,0,0.3)'"
+onmouseleave="this.style.background='rgba(255,255,255,0.02)';this.style.borderColor='rgba(255,255,255,0.06)';this.style.transform='translateY(0)';this.style.boxShadow='none'">
+<div style="display:inline-block;padding:2px 10px;background:rgba(255,255,255,0.05);border-radius:4px;font-size:11px;color:rgba(255,255,255,0.3);margin-bottom:10px">开发 · 2024.02 - 2024.03</div>
+<h4 style="font-size:18px;font-weight:600;color:#fff;margin:0 0 10px 0">C/C++卡牌类单机游戏合集</h4>
+<p style="color:rgba(255,255,255,0.5);font-size:14px;line-height:1.7;margin:0 0 16px 0">独立完成整个游戏合集的代码编写与调试，可以实现蜘蛛卡牌、伪随机赌大小等单机卡牌游戏Demo，并可以在控制台端进行人机互动。</p>
+<div style="display:flex;gap:6px;flex-wrap:wrap">
+<span style="padding:3px 10px;background:rgba(255,255,255,0.04);border-radius:16px;font-size:11px;color:rgba(255,255,255,0.4)">C/C++</span>
+<span style="padding:3px 10px;background:rgba(255,255,255,0.04);border-radius:16px;font-size:11px;color:rgba(255,255,255,0.4)">控制台应用</span>
+<span style="padding:3px 10px;background:rgba(255,255,255,0.04);border-radius:16px;font-size:11px;color:rgba(255,255,255,0.4)">游戏开发</span>
+</div></div>
+
+<div class="proj-card" data-animate style="opacity:0;transform:translateY(40px);padding:32px 28px;background:rgba(255,255,255,0.02);border-radius:16px;border:1px solid rgba(255,255,255,0.06);transition:all 0.4s ease;cursor:pointer"
+onmouseenter="this.style.background='rgba(255,255,255,0.04)';this.style.borderColor='rgba(59,130,246,0.2)';this.style.transform='translateY(-4px)';this.style.boxShadow='0 20px 60px rgba(0,0,0,0.3)'"
+onmouseleave="this.style.background='rgba(255,255,255,0.02)';this.style.borderColor='rgba(255,255,255,0.06)';this.style.transform='translateY(0)';this.style.boxShadow='none'">
+<div style="display:inline-block;padding:2px 10px;background:rgba(255,255,255,0.05);border-radius:4px;font-size:11px;color:rgba(255,255,255,0.3);margin-bottom:10px">前端开发 · 2025.08 - 2025.09</div>
+<h4 style="font-size:18px;font-weight:600;color:#fff;margin:0 0 10px 0">超市订单管理系统</h4>
+<p style="color:rgba(255,255,255,0.5);font-size:14px;line-height:1.7;margin:0 0 16px 0">使用HBuilder X快速构建前端页面，后端采用MySQL数据库存储数据，通过Navicat Premium 16进行可视化建模和SQL调试，确保数据库设计合理、高效。</p>
+<div style="display:flex;gap:6px;flex-wrap:wrap">
+<span style="padding:3px 10px;background:rgba(255,255,255,0.04);border-radius:16px;font-size:11px;color:rgba(255,255,255,0.4)">HBuilder X</span>
+<span style="padding:3px 10px;background:rgba(255,255,255,0.04);border-radius:16px;font-size:11px;color:rgba(255,255,255,0.4)">MySQL</span>
+<span style="padding:3px 10px;background:rgba(255,255,255,0.04);border-radius:16px;font-size:11px;color:rgba(255,255,255,0.4)">Web开发</span>
+</div></div>
+
+<div class="proj-card" data-animate style="opacity:0;transform:translateY(40px);padding:32px 28px;background:rgba(255,255,255,0.02);border-radius:16px;border:1px solid rgba(255,255,255,0.06);transition:all 0.4s ease;cursor:pointer"
+onmouseenter="this.style.background='rgba(255,255,255,0.04)';this.style.borderColor='rgba(59,130,246,0.2)';this.style.transform='translateY(-4px)';this.style.boxShadow='0 20px 60px rgba(0,0,0,0.3)'"
+onmouseleave="this.style.background='rgba(255,255,255,0.02)';this.style.borderColor='rgba(255,255,255,0.06)';this.style.transform='translateY(0)';this.style.boxShadow='none'">
+<div style="display:inline-block;padding:2px 10px;background:rgba(255,255,255,0.05);border-radius:4px;font-size:11px;color:rgba(255,255,255,0.3);margin-bottom:10px">开发 · 2026.03 - 2026.04</div>
+<h4 style="font-size:18px;font-weight:600;color:#fff;margin:0 0 10px 0">计算机视觉识别(Python)</h4>
+<p style="color:rgba(255,255,255,0.5);font-size:14px;line-height:1.7;margin:0 0 16px 0">使用OpenCV实现对图像的基础操作（读取显示和几何变换）与颜色空间转换，掌握图像局部特征点检测、特征描述子提取、特征匹配与结果可视化的基本方法。</p>
+<div style="display:flex;gap:6px;flex-wrap:wrap">
+<span style="padding:3px 10px;background:rgba(255,255,255,0.04);border-radius:16px;font-size:11px;color:rgba(255,255,255,0.4)">Python</span>
+<span style="padding:3px 10px;background:rgba(255,255,255,0.04);border-radius:16px;font-size:11px;color:rgba(255,255,255,0.4)">OpenCV</span>
+<span style="padding:3px 10px;background:rgba(255,255,255,0.04);border-radius:16px;font-size:11px;color:rgba(255,255,255,0.4)">计算机视觉</span>
+</div></div>
+
+</div></div></section><section id="skills">
+<div class="container">
+<div class="section-label" data-animate style="opacity:0;transform:translateY(30px)">/ Skills</div>
+<h2 class="section-title" style="margin-bottom:60px" data-animate style="opacity:0;transform:translateY(30px)">技术能力</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:20px">
+
+<div class="skill-card" data-animate style="opacity:0;transform:translateY(20px);padding:32px;background:rgba(255,255,255,0.02);border-radius:16px;border:1px solid rgba(255,255,255,0.06)">
+<div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,0.06)">
+<div style="width:40px;height:40px;border-radius:10px;background:rgba(59,130,246,0.12);display:flex;align-items:center;justify-content:center;font-size:18px;color:#3b82f6">&lt;/&gt;</div>
+<div><div style="color:#fff;font-size:16px;font-weight:600">编程语言</div><div style="color:rgba(255,255,255,0.3);font-size:12px;margin-top:2px">Programming Languages</div></div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<span style="padding:6px 16px;background:rgba(59,130,246,0.1);border-radius:8px;font-size:13px;color:#60a5fa;border:1px solid rgba(59,130,246,0.12)">C/C++</span>
+<span style="padding:6px 16px;background:rgba(59,130,246,0.1);border-radius:8px;font-size:13px;color:#60a5fa;border:1px solid rgba(59,130,246,0.12)">Python</span>
+<span style="padding:6px 16px;background:rgba(59,130,246,0.1);border-radius:8px;font-size:13px;color:#60a5fa;border:1px solid rgba(59,130,246,0.12)">JAVA</span>
+<span style="padding:6px 16px;background:rgba(59,130,246,0.1);border-radius:8px;font-size:13px;color:#60a5fa;border:1px solid rgba(59,130,246,0.12)">SQL</span>
+</div>
+<p style="color:rgba(255,255,255,0.4);font-size:13px;line-height:1.6;margin:16px 0 0 0">具备扎实的编程基础，能够熟练使用多种语言进行开发，并理解底层原理与数据结构算法。</p>
+</div>
+
+<div class="skill-card" data-animate style="opacity:0;transform:translateY(20px);padding:32px;background:rgba(255,255,255,0.02);border-radius:16px;border:1px solid rgba(255,255,255,0.06)">
+<div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,0.06)">
+<div style="width:40px;height:40px;border-radius:10px;background:rgba(16,185,129,0.12);display:flex;align-items:center;justify-content:center;font-size:18px;color:#10b981">&#9654;</div>
+<div><div style="color:#fff;font-size:16px;font-weight:600">游戏引擎与开发</div><div style="color:rgba(255,255,255,0.3);font-size:12px;margin-top:2px">Game Engine &amp; Development</div></div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<span style="padding:6px 16px;background:rgba(16,185,129,0.1);border-radius:8px;font-size:13px;color:#34d399;border:1px solid rgba(16,185,129,0.12)">Unreal Engine 5</span>
+<span style="padding:6px 16px;background:rgba(16,185,129,0.1);border-radius:8px;font-size:13px;color:#34d399;border:1px solid rgba(16,185,129,0.12)">蓝图系统</span>
+<span style="padding:6px 16px;background:rgba(16,185,129,0.1);border-radius:8px;font-size:13px;color:#34d399;border:1px solid rgba(16,185,129,0.12)">Web开发</span>
+<span style="padding:6px 16px;background:rgba(16,185,129,0.1);border-radius:8px;font-size:13px;color:#34d399;border:1px solid rgba(16,185,129,0.12)">计算机视觉</span>
+</div>
+<p style="color:rgba(255,255,255,0.4);font-size:13px;line-height:1.6;margin:16px 0 0 0">熟练使用UE蓝图实现游戏核心功能，具备FPS类游戏开发经验。掌握Web前后端开发与OpenCV图像处理技术。</p>
+</div>
+
+<div class="skill-card" data-animate style="opacity:0;transform:translateY(20px);padding:32px;background:rgba(255,255,255,0.02);border-radius:16px;border:1px solid rgba(255,255,255,0.06)">
+<div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,0.06)">
+<div style="width:40px;height:40px;border-radius:10px;background:rgba(245,158,11,0.12);display:flex;align-items:center;justify-content:center;font-size:18px;color:#f59e0b">&#9998;</div>
+<div><div style="color:#fff;font-size:16px;font-weight:600">设计工具</div><div style="color:rgba(255,255,255,0.3);font-size:12px;margin-top:2px">Design Tools</div></div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<span style="padding:6px 16px;background:rgba(245,158,11,0.1);border-radius:8px;font-size:13px;color:#fbbf24;border:1px solid rgba(245,158,11,0.12)">PR（剪辑）</span>
+<span style="padding:6px 16px;background:rgba(245,158,11,0.1);border-radius:8px;font-size:13px;color:#fbbf24;border:1px solid rgba(245,158,11,0.12)">AE（后期）</span>
+<span style="padding:6px 16px;background:rgba(245,158,11,0.1);border-radius:8px;font-size:13px;color:#fbbf24;border:1px solid rgba(245,158,11,0.12)">AI（辅助设计）</span>
+</div>
+<p style="color:rgba(255,255,255,0.4);font-size:13px;line-height:1.6;margin:16px 0 0 0">能够使用剪辑与后期软件进行游戏宣传视频制作、素材处理及视觉辅助表达。</p>
+</div>
+
+<div class="skill-card" data-animate style="opacity:0;transform:translateY(20px);padding:32px;background:rgba(255,255,255,0.02);border-radius:16px;border:1px solid rgba(255,255,255,0.06)">
+<div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,0.06)">
+<div style="width:40px;height:40px;border-radius:10px;background:rgba(139,92,246,0.12);display:flex;align-items:center;justify-content:center;font-size:18px;color:#8b5cf6">&#9733;</div>
+<div><div style="color:#fff;font-size:16px;font-weight:600">其他能力</div><div style="color:rgba(255,255,255,0.3);font-size:12px;margin-top:2px">Other Skills</div></div>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<span style="padding:6px 16px;background:rgba(139,92,246,0.1);border-radius:8px;font-size:13px;color:#a78bfa;border:1px solid rgba(139,92,246,0.12)">大学英语四级（CET-4）</span>
+<span style="padding:6px 16px;background:rgba(139,92,246,0.1);border-radius:8px;font-size:13px;color:#a78bfa;border:1px solid rgba(139,92,246,0.12)">驾驶证C1</span>
+</div>
+<p style="color:rgba(255,255,255,0.4);font-size:13px;line-height:1.6;margin:16px 0 0 0">具备基本的英语读写能力，能阅读英文技术文档。持有C1驾照，具备良好的综合素质与适应能力。</p>
+</div>
+
+</div></div></section>
+<section id="games">
+<div class="container">
+<div class="section-label" data-animate style="opacity:0;transform:translateY(30px)">/ Game Pool</div>
+<h2 class="section-title" style="margin-bottom:16px" data-animate style="opacity:0;transform:translateY(30px)">游戏池</h2>
+<p style="color:rgba(255,255,255,0.4);font-size:15px;margin-bottom:60px;letter-spacing:0.02em">累计游戏时长超过 10000 小时，覆盖 9 大品类</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px">
+<div class="game-cat" data-animate style="opacity:0;transform:translateY(30px);padding:28px;background:rgba(255,255,255,0.02);border-radius:16px;border:1px solid rgba(255,255,255,0.06);transition:all 0.3s ease"
+onmouseenter="this.style.background='rgba(255,255,255,0.04)';this.style.borderColor='rgba(59,130,246,0.15)';this.style.transform='translateY(-3px)';this.style.boxShadow='0 12px 40px rgba(0,0,0,0.2)'"
+onmouseleave="this.style.background='rgba(255,255,255,0.02)';this.style.borderColor='rgba(255,255,255,0.06)';this.style.transform='translateY(0)';this.style.boxShadow='none'">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.06)">
+<div style="width:10px;height:10px;border-radius:50%;background:#ff6b6b;box-shadow:0 0 12px #ff6b6b44"></div>
+<span style="color:#fff;font-size:16px;font-weight:600;letter-spacing:0.03em">射击类</span>
+</div><div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">穿越火线</span>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">500h+</span>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">PUBG</span>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">500h+</span>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">无畏契约</span>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">1000h+</span>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">三角洲行动</span>
+<div style="font-size:11px;color:#ff6b6b;opacity:0.7;margin-top:2px">参与过高校杯并通过海选赛与高校晋级赛</div>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">2000h+</span>
+</div>
+</div></div>
+<div class="game-cat" data-animate style="opacity:0;transform:translateY(30px);padding:28px;background:rgba(255,255,255,0.02);border-radius:16px;border:1px solid rgba(255,255,255,0.06);transition:all 0.3s ease"
+onmouseenter="this.style.background='rgba(255,255,255,0.04)';this.style.borderColor='rgba(59,130,246,0.15)';this.style.transform='translateY(-3px)';this.style.boxShadow='0 12px 40px rgba(0,0,0,0.2)'"
+onmouseleave="this.style.background='rgba(255,255,255,0.02)';this.style.borderColor='rgba(255,255,255,0.06)';this.style.transform='translateY(0)';this.style.boxShadow='none'">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.06)">
+<div style="width:10px;height:10px;border-radius:50%;background:#ffd93d;box-shadow:0 0 12px #ffd93d44"></div>
+<span style="color:#fff;font-size:16px;font-weight:600;letter-spacing:0.03em">MOBA类</span>
+</div><div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">英雄联盟</span>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">1000h+</span>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">王者荣耀</span>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">500h+</span>
+</div>
+</div></div>
+<div class="game-cat" data-animate style="opacity:0;transform:translateY(30px);padding:28px;background:rgba(255,255,255,0.02);border-radius:16px;border:1px solid rgba(255,255,255,0.06);transition:all 0.3s ease"
+onmouseenter="this.style.background='rgba(255,255,255,0.04)';this.style.borderColor='rgba(59,130,246,0.15)';this.style.transform='translateY(-3px)';this.style.boxShadow='0 12px 40px rgba(0,0,0,0.2)'"
+onmouseleave="this.style.background='rgba(255,255,255,0.02)';this.style.borderColor='rgba(255,255,255,0.06)';this.style.transform='translateY(0)';this.style.boxShadow='none'">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.06)">
+<div style="width:10px;height:10px;border-radius:50%;background:#6bcbff;box-shadow:0 0 12px #6bcbff44"></div>
+<span style="color:#fff;font-size:16px;font-weight:600;letter-spacing:0.03em">动作类</span>
+</div><div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">只狼</span>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">100h+</span>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">永劫无间</span>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">800h+</span>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">黑神话悟空</span>
+<div style="font-size:11px;color:#6bcbff;opacity:0.7;margin-top:2px">Steam全成就</div>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">200h+</span>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">燕云十六声</span>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">800h+</span>
+</div>
+</div></div>
+<div class="game-cat" data-animate style="opacity:0;transform:translateY(30px);padding:28px;background:rgba(255,255,255,0.02);border-radius:16px;border:1px solid rgba(255,255,255,0.06);transition:all 0.3s ease"
+onmouseenter="this.style.background='rgba(255,255,255,0.04)';this.style.borderColor='rgba(59,130,246,0.15)';this.style.transform='translateY(-3px)';this.style.boxShadow='0 12px 40px rgba(0,0,0,0.2)'"
+onmouseleave="this.style.background='rgba(255,255,255,0.02)';this.style.borderColor='rgba(255,255,255,0.06)';this.style.transform='translateY(0)';this.style.boxShadow='none'">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.06)">
+<div style="width:10px;height:10px;border-radius:50%;background:#c084fc;box-shadow:0 0 12px #c084fc44"></div>
+<span style="color:#fff;font-size:16px;font-weight:600;letter-spacing:0.03em">二次元类</span>
+</div><div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">原神</span>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">500h+</span>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">鸣潮</span>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">200h+</span>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">明日方舟</span>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">2000h+</span>
+</div>
+</div></div>
+<div class="game-cat" data-animate style="opacity:0;transform:translateY(30px);padding:28px;background:rgba(255,255,255,0.02);border-radius:16px;border:1px solid rgba(255,255,255,0.06);transition:all 0.3s ease"
+onmouseenter="this.style.background='rgba(255,255,255,0.04)';this.style.borderColor='rgba(59,130,246,0.15)';this.style.transform='translateY(-3px)';this.style.boxShadow='0 12px 40px rgba(0,0,0,0.2)'"
+onmouseleave="this.style.background='rgba(255,255,255,0.02)';this.style.borderColor='rgba(255,255,255,0.06)';this.style.transform='translateY(0)';this.style.boxShadow='none'">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.06)">
+<div style="width:10px;height:10px;border-radius:50%;background:#ff8a8a;box-shadow:0 0 12px #ff8a8a44"></div>
+<span style="color:#fff;font-size:16px;font-weight:600;letter-spacing:0.03em">角色扮演类</span>
+</div><div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">赛博朋克2077</span>
+<div style="font-size:11px;color:#ff8a8a;opacity:0.7;margin-top:2px">主线剧情全通关</div>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">200h+</span>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">怪物猎人系列</span>
+<div style="font-size:11px;color:#ff8a8a;opacity:0.7;margin-top:2px">世界、荒野</div>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">500h+</span>
+</div>
+</div></div>
+<div class="game-cat" data-animate style="opacity:0;transform:translateY(30px);padding:28px;background:rgba(255,255,255,0.02);border-radius:16px;border:1px solid rgba(255,255,255,0.06);transition:all 0.3s ease"
+onmouseenter="this.style.background='rgba(255,255,255,0.04)';this.style.borderColor='rgba(59,130,246,0.15)';this.style.transform='translateY(-3px)';this.style.boxShadow='0 12px 40px rgba(0,0,0,0.2)'"
+onmouseleave="this.style.background='rgba(255,255,255,0.02)';this.style.borderColor='rgba(255,255,255,0.06)';this.style.transform='translateY(0)';this.style.boxShadow='none'">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.06)">
+<div style="width:10px;height:10px;border-radius:50%;background:#a8e6cf;box-shadow:0 0 12px #a8e6cf44"></div>
+<span style="color:#fff;font-size:16px;font-weight:600;letter-spacing:0.03em">Roguelike</span>
+</div><div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">元气骑士</span>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">100h+</span>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">Hades</span>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">200h+</span>
+</div>
+</div></div>
+<div class="game-cat" data-animate style="opacity:0;transform:translateY(30px);padding:28px;background:rgba(255,255,255,0.02);border-radius:16px;border:1px solid rgba(255,255,255,0.06);transition:all 0.3s ease"
+onmouseenter="this.style.background='rgba(255,255,255,0.04)';this.style.borderColor='rgba(59,130,246,0.15)';this.style.transform='translateY(-3px)';this.style.boxShadow='0 12px 40px rgba(0,0,0,0.2)'"
+onmouseleave="this.style.background='rgba(255,255,255,0.02)';this.style.borderColor='rgba(255,255,255,0.06)';this.style.transform='translateY(0)';this.style.boxShadow='none'">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.06)">
+<div style="width:10px;height:10px;border-radius:50%;background:#ffb3b3;box-shadow:0 0 12px #ffb3b344"></div>
+<span style="color:#fff;font-size:16px;font-weight:600;letter-spacing:0.03em">卡牌类</span>
+</div><div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">月圆之夜</span>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">100h+</span>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">杀戮尖塔系列</span>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">100h+</span>
+</div>
+</div></div>
+<div class="game-cat" data-animate style="opacity:0;transform:translateY(30px);padding:28px;background:rgba(255,255,255,0.02);border-radius:16px;border:1px solid rgba(255,255,255,0.06);transition:all 0.3s ease"
+onmouseenter="this.style.background='rgba(255,255,255,0.04)';this.style.borderColor='rgba(59,130,246,0.15)';this.style.transform='translateY(-3px)';this.style.boxShadow='0 12px 40px rgba(0,0,0,0.2)'"
+onmouseleave="this.style.background='rgba(255,255,255,0.02)';this.style.borderColor='rgba(255,255,255,0.06)';this.style.transform='translateY(0)';this.style.boxShadow='none'">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.06)">
+<div style="width:10px;height:10px;border-radius:50%;background:#b8e6b8;box-shadow:0 0 12px #b8e6b844"></div>
+<span style="color:#fff;font-size:16px;font-weight:600;letter-spacing:0.03em">沙盒类</span>
+</div><div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">我的世界</span>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">500h+</span>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">泰拉瑞亚</span>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">200h+</span>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">幻兽帕鲁</span>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">100h+</span>
+</div>
+</div></div>
+<div class="game-cat" data-animate style="opacity:0;transform:translateY(30px);padding:28px;background:rgba(255,255,255,0.02);border-radius:16px;border:1px solid rgba(255,255,255,0.06);transition:all 0.3s ease"
+onmouseenter="this.style.background='rgba(255,255,255,0.04)';this.style.borderColor='rgba(59,130,246,0.15)';this.style.transform='translateY(-3px)';this.style.boxShadow='0 12px 40px rgba(0,0,0,0.2)'"
+onmouseleave="this.style.background='rgba(255,255,255,0.02)';this.style.borderColor='rgba(255,255,255,0.06)';this.style.transform='translateY(0)';this.style.boxShadow='none'">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.06)">
+<div style="width:10px;height:10px;border-radius:50%;background:#f0e68c;box-shadow:0 0 12px #f0e68c44"></div>
+<span style="color:#fff;font-size:16px;font-weight:600;letter-spacing:0.03em">休闲类</span>
+</div><div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">蛋仔派对</span>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">50h+</span>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">
+<div>
+<span style="color:rgba(255,255,255,0.75);font-size:14px">圆梦之星</span>
+</div>
+<span style="color:rgba(255,255,255,0.3);font-size:13px;font-family:monospace">50h+</span>
+</div>
+</div></div>
+</div></div></section>
+<section id="contact" style="min-height:100vh;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden">
+<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,rgba(59,130,246,0.08) 0%,transparent 50%),radial-gradient(ellipse at 80% 80%,rgba(139,92,246,0.05) 0%,transparent 50%);z-index:0"></div>
+<div class="container" style="position:relative;z-index:1;text-align:center">
+<div data-animate style="opacity:0;transform:translateY(30px);margin-bottom:60px">
+<div class="section-label" style="margin-bottom:16px">/ Contact</div>
+<h2 style="font-size:clamp(36px,5vw,64px);font-weight:700;color:#fff;margin:0 0 20px 0;letter-spacing:-0.02em">保持联系</h2>
+<p style="color:rgba(255,255,255,0.4);font-size:16px;max-width:500px;margin:0 auto;line-height:1.8">如果你对我的作品感兴趣，或有合作机会<br>欢迎随时与我联系</p>
+</div>
+<div data-animate style="opacity:0;transform:translateY(30px);display:flex;justify-content:center;gap:80px;flex-wrap:wrap;margin-bottom:80px">
+<div style="text-align:center">
+<div style="width:56px;height:56px;border-radius:16px;background:rgba(59,130,246,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;color:#3b82f6"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
+<div style="font-size:13px;color:rgba(255,255,255,0.3);margin-bottom:6px;letter-spacing:0.05em">电话</div>
+<div style="font-size:15px;color:rgba(255,255,255,0.8);letter-spacing:0.02em">15987815670</div>
+</div>
+<div style="text-align:center">
+<div style="width:56px;height:56px;border-radius:16px;background:rgba(59,130,246,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;color:#3b82f6"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div>
+<div style="font-size:13px;color:rgba(255,255,255,0.3);margin-bottom:6px;letter-spacing:0.05em">邮箱</div>
+<div style="font-size:15px;color:rgba(255,255,255,0.8);letter-spacing:0.02em">15987815670@163.com</div>
+</div>
+<div style="text-align:center">
+<div style="width:56px;height:56px;border-radius:16px;background:rgba(59,130,246,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;color:#3b82f6"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+<div style="font-size:13px;color:rgba(255,255,255,0.3);margin-bottom:6px;letter-spacing:0.05em">所在地</div>
+<div style="font-size:15px;color:rgba(255,255,255,0.8);letter-spacing:0.02em">昆明 / 楚雄</div>
+</div>
+</div>
+<div data-animate style="opacity:0;transform:translateY(30px);padding:40px;background:rgba(255,255,255,0.02);border-radius:16px;border:1px solid rgba(255,255,255,0.06);max-width:600px;margin:0 auto">
+<div style="font-size:14px;color:rgba(255,255,255,0.5);line-height:1.8;letter-spacing:0.02em">"热爱游戏与技术，致力于用代码构建有温度的虚拟世界"</div>
+<div style="margin-top:20px;padding-top:20px;border-top:1px solid rgba(255,255,255,0.06);font-size:12px;color:rgba(255,255,255,0.2);letter-spacing:0.05em">© 2026 李金鸿 · Portfolio</div>
+</div></div></section>
+<script>
+
+// Navbar scroll behavior
+var navbar = document.getElementById("navbar");
+var navBtns = document.querySelectorAll(".nav-item");
+var sections = ["hero","about","projects","skills","games","contact"];
+
+window.addEventListener("scroll", function() {
+  var scrollY = window.scrollY;
+  // Navbar style
+  if (scrollY > 60) {
+    navbar.style.background = "rgba(10,10,15,0.92)";
+    navbar.style.backdropFilter = "blur(20px)";
+    navbar.style.borderBottom = "1px solid rgba(255,255,255,0.06)";
+    navbar.style.padding = "12px 0";
+  } else {
+    navbar.style.background = "transparent";
+    navbar.style.backdropFilter = "none";
+    navbar.style.borderBottom = "none";
+    navbar.style.padding = "24px 0";
+  }
+  // Active section
+  for (var i = sections.length - 1; i >= 0; i--) {
+    var el = document.getElementById(sections[i]);
+    if (el && el.getBoundingClientRect().top <= 200) {
+      navBtns.forEach(function(b) {
+        if (b.dataset.section === sections[i]) {
+          b.style.background = "rgba(59,130,246,0.15)";
+          b.style.color = "#3b82f6";
+          b.style.fontWeight = "600";
+        } else {
+          b.style.background = "transparent";
+          b.style.color = "rgba(255,255,255,0.6)";
+          b.style.fontWeight = "400";
+        }
+      });
+      break;
+    }
+  }
+});
+
+function scrollToSection(id) {
+  var el = document.getElementById(id);
+  if (el) el.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+// Starfield canvas
+(function() {
+  var canvas = document.getElementById("starfield");
+  if (!canvas) return;
+  var ctx = canvas.getContext("2d");
+  var stars = [];
+  var W, H;
+  
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  
+  for (var i = 0; i < 600; i++) {
+    stars.push({
+      x: Math.random() * W - W/2,
+      y: Math.random() * H - H/2,
+      z: Math.random() * 1000,
+      size: Math.random() * 2 + 0.3,
+      speed: Math.random() * 0.3 + 0.05
+    });
+  }
+  
+  var mouseX = 0, mouseY = 0;
+  window.addEventListener("mousemove", function(e) {
+    mouseX = (e.clientX / W - 0.5) * 0.2;
+    mouseY = (e.clientY / H - 0.5) * 0.2;
+  });
+  
+  function animate() {
+    ctx.fillStyle = "rgba(10,10,15,0.1)";
+    ctx.fillRect(0, 0, W, H);
+    
+    var scroll = window.scrollY * 0.02;
+    
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      s.z -= s.speed;
+      if (s.z <= 0) {
+        s.x = (Math.random() - 0.5) * W;
+        s.y = (Math.random() - 0.5) * H;
+        s.z = 1000;
+      }
+      
+      var k = 800 / s.z;
+      var px = s.x * k + W/2 + mouseX * (1000 - s.z) * 1.5;
+      var py = s.y * k + H/2 + mouseY * (1000 - s.z) * 1.5 + scroll;
+      var size = s.size * k * 0.5;
+      
+      var alpha = Math.min(1, (1000 - s.z) / 800);
+      ctx.beginPath();
+      ctx.arc(px, py, size, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(100, 180, 255, " + alpha * 0.6 + ")";
+      ctx.fill();
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+// IntersectionObserver animations
+(function() {
+  var animated = document.querySelectorAll("[data-animate]");
+  var observer = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        var el = entry.target;
+        var delay = parseFloat(el.getAttribute("data-delay") || 0);
+        setTimeout(function() {
+          el.style.transition = "all 0.8s cubic-bezier(0.16,1,0.3,1)";
+          el.style.opacity = "1";
+          el.style.transform = "translateY(0)";
+        }, delay * 1000);
+        observer.unobserve(el);
+      }
+    });
+  }, { threshold: 0.15 });
+  animated.forEach(function(el) { observer.observe(el); });
+})();
+
+// Skill bar animation
+(function() {
+  var skillsObserver = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        entry.target.style.width = entry.target.getAttribute("data-width") + "%";
+        skillsObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.3 });
+  document.querySelectorAll(".skill-fill").forEach(function(el) {
+    skillsObserver.observe(el);
+  });
+})();
+
+// Hero entrance animation
+(function() {
+  var els = [
+    document.querySelector(".hero-title"),
+    document.querySelector(".hero-sub"),
+    document.querySelector(".hero-desc"),
+    document.querySelector(".hero-cta")
+  ];
+  var delays = [0, 400, 600, 800];
+  els.forEach(function(el, i) {
+    if (!el) return;
+    setTimeout(function() {
+      el.style.transition = "all 1.2s cubic-bezier(0.16,1,0.3,1)";
+      el.style.opacity = "1";
+      el.style.transform = "translateY(0)";
+    }, 300 + delays[i]);
+  });
+})();
+
+</script>
+
+<div id="videoModal" class="video-overlay">
+  <button class="video-close" onclick="closeVideo()">&#10005;</button>
+  <div id="videoLoading" class="video-loading">
+    <span class="spinner"></span>
+    视频加载中...
+  </div>
+  <video id="projectVideo" controls poster="assets/game_screenshot.png" preload="none">
+    <source src="assets/demo_video.mp4" type="video/mp4">
+  </video>
+</div>
+<script>
+var videoModal=document.getElementById("videoModal");
+videoModal.addEventListener("click",function(e){if(e.target===this)closeVideo();});
+function openVideo(){
+  var video=document.getElementById("projectVideo");
+  var loading=document.getElementById("videoLoading");
+  videoModal.classList.add("active");
+  loading.classList.add("active");
+  video.load();
+  var onReady=function(){
+    loading.classList.remove("active");
+    video.play();
+    video.removeEventListener("canplaythrough",onReady);
+  };
+  video.addEventListener("canplaythrough",onReady);
+}
+function closeVideo(){
+  videoModal.classList.remove("active");
+  var v=document.getElementById("projectVideo");
+  var loading=document.getElementById("videoLoading");
+  loading.classList.remove("active");
+  v.pause();v.currentTime=0;
+}
+</script>
+
+</body></html>
